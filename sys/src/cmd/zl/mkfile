@@ -1,0 +1,30 @@
+</$objtype/mkfile
+
+TARG=zl
+OFILES=\
+	asm.$O\
+	obj.$O\
+	pass.$O\
+	span.$O\
+	list.$O\
+	enam.$O\
+	compat.$O\
+
+HFILES=\
+	l.h\
+	../cc/compat.h\
+	../zc/z.out.h\
+
+BIN=/$objtype/bin
+CFILES=${OFILES:%.$O=%.c}
+CFILES=${CFILES:enam.c=../zc/enam.c}
+
+</sys/src/cmd/mkone
+
+../zc/enam.c: ../zc/z.out.h
+	@ { cd ../zc; mk enam.c }
+
+enam.$O:	../zc/enam.c
+	$CC $CFLAGS ../zc/enam.c
+
+compat.$O:	../cc/compat

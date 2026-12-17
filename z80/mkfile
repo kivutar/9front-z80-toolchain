@@ -1,0 +1,6 @@
+</sys/src/mkfile.proto
+
+CC=zc
+LD=zl
+O=z
+AS=za

@@ -1,0 +1,91 @@
+diff --git a/sys/include/mach.h b/sys/include/mach.h
+index 42beab731..8ea4bba1d 100644
+--- a/sys/include/mach.h
++++ b/sys/include/mach.h
+@@ -105,6 +105,7 @@ enum
+ 	ObjSpim,		/* .0 */
+ 	ObjPower64,		/* .9 */
+ 	ObjArm64,		/* .4? */
++	ObjZ80,			/* .z */
+ 	Maxobjtype,
+ 
+ 	CNONE  = 0,		/* symbol table classes */
+diff --git a/sys/src/cmd/cc/pgen.c b/sys/src/cmd/cc/pgen.c
+index 262e883e4..a589c9d31 100644
+--- a/sys/src/cmd/cc/pgen.c
++++ b/sys/src/cmd/cc/pgen.c
+@@ -355,6 +355,8 @@ loop:
+ 		/* always signed */
+ 		if(typev[l->type->etype])
+ 			nod.type = types[TVLONG];
++		else if(ewidth[TINT] < ewidth[TLONG] && l->type->width <= ewidth[TINT])
++			nod.type = types[TINT];
+ 		else
+ 			nod.type = types[TLONG];
+ 		cgen(l, &nod);
+diff --git a/sys/src/cmd/cc/sub.c b/sys/src/cmd/cc/sub.c
+index e35866d5e..02c60f86f 100644
+--- a/sys/src/cmd/cc/sub.c
++++ b/sys/src/cmd/cc/sub.c
+@@ -703,7 +703,10 @@ arith(Node *n, int f)
+ 		}
+ 		if(w < 1 || x < 1)
+ 			goto bad;
+-		n->type = types[ewidth[TIND] <= ewidth[TLONG]? TLONG: TVLONG];
++		if(ewidth[TIND] < ewidth[TLONG])
++			n->type = types[TINT];
++		else
++			n->type = types[ewidth[TIND] == ewidth[TLONG]? TLONG: TVLONG];
+ 		if(w > 1) {
+ 			n1 = new1(OXXX, Z, Z);
+ 			*n1 = *n;
+diff --git a/sys/src/libmach/mkfile b/sys/src/libmach/mkfile
+index 9d9a1edb2..6d48a88f0 100644
+--- a/sys/src/libmach/mkfile
++++ b/sys/src/libmach/mkfile
+@@ -41,6 +41,7 @@ OFILES=\
+ 	8obj.$O\
+ 	9obj.$O\
+ 	qobj.$O\
++	zobj.$O\
+ 	vcodas.$O\
+ 
+ HFILES=/sys/include/mach.h elf.h obj.h
+@@ -57,6 +58,7 @@ CFLAGS=$CFLAGS -I/sys/src/cmd
+ kobj.$O: /sys/src/cmd/kc/k.out.h
+ qobj.$O: /sys/src/cmd/qc/q.out.h
+ vobj.$O: /sys/src/cmd/vc/v.out.h
++zobj.$O: /sys/src/cmd/zc/z.out.h
+ 
+ # 9obj.$O: /sys/src/cmd/9c/9.out.h
+ # uobj.$O: uc/u.out.h
+diff --git a/sys/src/libmach/obj.c b/sys/src/libmach/obj.c
+index 0439f0caf..efdc22178 100644
+--- a/sys/src/libmach/obj.c
++++ b/sys/src/libmach/obj.c
+@@ -30,6 +30,7 @@ int	_is2(char*),		/* in [$OS].c */
+ 	_isq(char*),
+ 	_isv(char*),
+ 	_isu(char*),
++	_isz(char*),
+ 	_read2(Biobuf*, Prog*),
+ 	_read5(Biobuf*, Prog*),
+ 	_read6(Biobuf*, Prog*),
+@@ -39,7 +40,8 @@ int	_is2(char*),		/* in [$OS].c */
+ 	_readk(Biobuf*, Prog*),
+ 	_readq(Biobuf*, Prog*),
+ 	_readv(Biobuf*, Prog*),
+-	_readu(Biobuf*, Prog*);
++	_readu(Biobuf*, Prog*),
++	_readz(Biobuf*, Prog*);
+ 
+ typedef struct Obj	Obj;
+ typedef struct Symtab	Symtab;
+@@ -63,6 +65,7 @@ static Obj	obj[] =
+ 	[ObjMips]	"mips .v",	_isv, _readv,
+ 	[ObjSparc64]	"sparc64 .u",	_isu, _readu,
+ 	[ObjPower64]	"power64 .9",	_is9, _read9,
++	[ObjZ80]	"z80 .z",	_isz, _readz,
+ 	[Maxobjtype]	0, 0
+ };
+ 
